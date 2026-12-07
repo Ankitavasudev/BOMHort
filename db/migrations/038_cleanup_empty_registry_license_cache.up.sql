@@ -1,0 +1,11 @@
+-- 038_cleanup_empty_registry_license_cache.up.sql
+-- Remove legacy negative-cache rows with an empty spdx_id (#481). Before the
+-- shared ResolverCache, transient registry failures (timeouts, 429/5xx,
+-- decode errors, cancelled contexts) were cached as "" and persisted here,
+-- so every worker preloaded them at start and never retried those packages.
+-- Current code never writes an empty value: InsertRegistryLicenseCache
+-- skips spdx_id = '' and PreloadCache drops such rows, so what remains in
+-- the table is only leftovers from before negative results carried a
+-- reason. Definite negatives are stored as '!'-prefixed reasons
+-- (e.g. '!not-published') and are kept.
+ALTER TABLE registry_license_cache DELETE WHERE spdx_id = '';
